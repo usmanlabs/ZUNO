@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["expo.modules.mp3engine.Mp3EngineModule"]
+  }
+}

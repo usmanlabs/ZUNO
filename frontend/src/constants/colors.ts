@@ -1,0 +1,32 @@
+export const Colors = {
+  bg: '#0A0B0E',
+  bgDeep: '#0E1015',
+  surface: '#12141A',
+  surfaceAlt: '#191C24',
+  surfacePressed: '#20242E',
+  border: '#1E222D',
+  borderBright: '#2B3040',
+  primary: '#2DD4BF',
+  primaryLight: '#5EEAD4',
+  accent: '#2DD4BF',
+  accentSoft: 'rgba(45, 212, 191, 0.12)',
+  primarySoft: 'rgba(45, 212, 191, 0.12)',
+  text: '#F8FAFC',
+  textMuted: '#94A3B8',
+  textDim: '#64748B',
+  danger: '#EF4444',
+  dangerSoft: 'rgba(239, 68, 68, 0.12)',
+  success: '#22C55E',
+  warning: '#F59E0B',
+  white: '#FFFFFF',
+  ink: '#081014',
+  overlay: 'rgba(5, 6, 10, 0.88)',
+} as const;
+
+export const Gradients = {
+  background: ['#0A0B0E', '#0A0B0E'] as const,
+  primary: ['#2DD4BF', '#2DD4BF'] as const,
+  accent: ['#2DD4BF', '#2DD4BF'] as const,
+  card: ['#12141A', '#12141A'] as const,
+  artwork: ['#191C24', '#12141A'] as const,
+} as const;
