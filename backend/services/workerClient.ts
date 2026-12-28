@@ -1,6 +1,6 @@
+import { AppError } from '../api/src/utils/errors';
 import { HEALTH_CHECK_TIMEOUT_MS, WORKER_KEY_HEADER } from '../config/constants';
 import { env } from '../config/env';
-import { AppError } from '../api/src/utils/errors';
 
 export interface WorkerHealthData {
   status: string;
@@ -29,6 +29,7 @@ export async function requestWorker<T>(
     });
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === 'TimeoutError';
+    console.error('[Worker] Connection failure:', err);
     const code = isTimeout ? 'WORKER_TIMEOUT' : 'WORKER_UNREACHABLE';
     const msg = isTimeout ? 'Worker request timed out.' : 'Python worker is unreachable.';
     throw new AppError(503, code, msg, true);
