@@ -8,13 +8,16 @@ from worker.job_schemas import (
     JobStatusResponse,
 )
 from worker.services.job_manager import job_manager
+from worker.utils.url_rules import ensure_single_media_url
 
 router = APIRouter(prefix="/jobs", dependencies=[Depends(verify_api_key)])
 
 
 @router.post("", response_model=DownloadCreatedResponse, status_code=status.HTTP_202_ACCEPTED)
 async def create_job(body: DownloadJobRequest) -> DownloadCreatedResponse:
-    job, reused = job_manager.start_job(body.url.strip(), body.format, body.quality.strip().lower())
+    clean_url = body.url.strip()
+    ensure_single_media_url(clean_url)
+    job, reused = job_manager.start_job(clean_url, body.format, body.quality.strip().lower())
     return DownloadCreatedResponse(
         data=DownloadCreatedData(jobId=job.jobId, status=job.status, reused=reused)
     )

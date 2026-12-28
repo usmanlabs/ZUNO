@@ -8,6 +8,7 @@ from worker.extractors.registry import get_extractor
 from worker.schemas import ExtractData, VideoQualityOption
 from worker.services.format_parser import parse_formats
 from worker.utils.errors import make_http_error, map_ytdlp_error
+from worker.utils.url_rules import ensure_single_media_url
 
 EXTRACT_TIMEOUT_SEC = 35
 
@@ -26,6 +27,7 @@ def _run_extract(url: str, options: dict[str, Any]) -> dict[str, Any]:
 
 
 async def extract_media_info(url: str) -> ExtractData:
+    ensure_single_media_url(url)
     extractor, platform = get_extractor(url)
     options = extractor.build_options()
 

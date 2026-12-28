@@ -1,7 +1,10 @@
 import { isIP } from 'net';
 
+const YOUTUBE_COLLECTION_ERR =
+  "Playlist and channel downloads aren't supported yet. Please paste a link to a single video instead.";
+
 const PLATFORM_DOMAINS: Record<string, readonly string[]> = {
-  youtube: ['youtube.com', 'youtu.be'],
+  youtube: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
   instagram: ['instagram.com', 'instagr.am'],
   tiktok: ['tiktok.com'],
   x: ['twitter.com', 'x.com'],
@@ -43,21 +46,42 @@ export function detectPlatform(hostname: string): string {
   return 'other';
 }
 
-export function validateMediaUrl(rawUrl: string): { ok: true; url: string; platform: string } | { ok: false; reason: string } {
+export function isYouTubeCollectionUrl(parsed: URL): boolean {
+  const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
+  if (detectPlatform(host) !== 'youtube' || host === 'youtu.be' || host.endsWith('.youtu.be')) {
+    return false;
+  }
+  const path = parsed.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  if (path === '/playlist' || path.startsWith('/channel/') || path === '/channel') return true;
+  if (path.startsWith('/c/') || path.startsWith('/user/') || path.startsWith('/browse/') || path.startsWith('/feed/')) return true;
+  if (path === '/watch' && !parsed.searchParams.get('v') && parsed.searchParams.has('list')) return true;
+  if (path.startsWith('/@')) {
+    return !/^\/@[^/]+\/live$/.test(path);
+  }
+  return false;
+}
+
+export function validateMediaUrl(rawUrl: string):
+  | { ok: true; url: string; platform: string }
+  | { ok: false; status: number; code: string; reason: string } {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl.trim());
   } catch {
-    return { ok: false, reason: 'Please enter a valid URL.' };
+    return { ok: false, status: 400, code: 'INVALID_URL', reason: 'Please enter a valid URL.' };
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { ok: false, reason: 'Only HTTP and HTTPS URLs are supported.' };
+    return { ok: false, status: 400, code: 'INVALID_URL', reason: 'Only HTTP and HTTPS URLs are supported.' };
   }
-  if (!parsed.hostname || !parsed.hostname.includes('.') && isIP(parsed.hostname) === 0) {
-    return { ok: false, reason: 'Please enter a complete web URL.' };
+  const host = parsed.hostname.toLowerCase();
+  if (isPrivateHost(host)) {
+    return { ok: false, status: 400, code: 'INVALID_URL', reason: 'Local and private network URLs are not allowed.' };
   }
-  if (isPrivateHost(parsed.hostname.toLowerCase())) {
-    return { ok: false, reason: 'Local and private network URLs are not allowed.' };
+  if (!parsed.hostname || (!parsed.hostname.includes('.') && isIP(parsed.hostname) === 0)) {
+    return { ok: false, status: 400, code: 'INVALID_URL', reason: 'Please enter a complete web URL.' };
+  }
+  if (isYouTubeCollectionUrl(parsed)) {
+    return { ok: false, status: 422, code: 'UNSUPPORTED_URL', reason: YOUTUBE_COLLECTION_ERR };
   }
   return { ok: true, url: parsed.toString(), platform: detectPlatform(parsed.hostname) };
 }

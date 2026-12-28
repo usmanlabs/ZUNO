@@ -20,6 +20,8 @@ def map_ytdlp_error(exc: Exception) -> HTTPException:
         return make_http_error(422, "UNSUPPORTED_URL", "This URL is not supported for extraction.")
     if "drm" in text:
         return make_http_error(422, "DRM_PROTECTED", "DRM-protected media cannot be downloaded.")
+    if any(k in text for k in ("max-filesize", "max_filesize", "file is larger than max")):
+        return make_http_error(413, "FILE_TOO_LARGE", "Media exceeds the maximum allowed file size.")
     if "requested format is not available" in text:
         return make_http_error(422, "FORMAT_UNAVAILABLE", "Requested format or quality is not available.")
     if any(k in text for k in ("private", "video unavailable", "has been removed", "not available", "404")):
