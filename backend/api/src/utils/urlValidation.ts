@@ -18,7 +18,7 @@ export function parseExtractUrl(body: unknown): string {
   }
   const checked = validateMediaUrl(parsed.data.url);
   if (!checked.ok) {
-    throw new AppError(400, 'INVALID_URL', checked.reason, false);
+    throw new AppError(checked.status, checked.code, checked.reason, false);
   }
   return checked.url;
 }

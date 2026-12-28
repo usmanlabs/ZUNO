@@ -8,7 +8,7 @@ object DownloadSupport {
     "mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "webm", "mp4", "mov", "mkv", "avi", "3gp"
   )
 
-  fun openWithRedirects(rawUrl: String): HttpURLConnection {
+  fun openWithRedirects(rawUrl: String, extraHeaders: Map<String, String> = emptyMap()): HttpURLConnection {
     var current = URL(rawUrl)
     repeat(6) {
       val conn = (current.openConnection() as HttpURLConnection).apply {
@@ -16,6 +16,7 @@ object DownloadSupport {
         connectTimeout = 15000
         readTimeout = 60000
         setRequestProperty("User-Agent", "PulseMP3/1.0 Android")
+        extraHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
       }
       val code = conn.responseCode
       if (code in 300..399) {

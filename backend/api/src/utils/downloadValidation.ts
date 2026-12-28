@@ -21,7 +21,7 @@ export function parseCreateDownload(body: unknown): CreateDownloadInput {
   }
   const checked = validateMediaUrl(parsed.data.url);
   if (!checked.ok) {
-    throw new AppError(400, 'INVALID_URL', checked.reason, false);
+    throw new AppError(checked.status, checked.code, checked.reason, false);
   }
   const rawQuality = (parsed.data.quality ?? (parsed.data.format === 'mp3' ? '192' : '720p')).toLowerCase();
   if (parsed.data.format === 'mp3' && !MP3_QUALITIES.has(rawQuality)) {

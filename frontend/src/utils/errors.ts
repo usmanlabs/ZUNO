@@ -13,6 +13,9 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   JOB_NOT_FOUND: 'Download session expired on the server. Tap Retry.',
   FILE_EXPIRED: 'Download link expired. Tap Retry to download again.',
   INVALID_OR_EXPIRED_LINK: 'Download link expired. Tap Retry to download again.',
+  FILE_TOO_LARGE: 'This video exceeds the 500 MB server file size limit.',
+  INVALID_MEDIA_OUTPUT: 'Processed media file was invalid. Tap Retry.',
+  MP4_VIDEO_MISSING: 'Downloaded stream is missing video. Tap Retry.',
   INSUFFICIENT_STORAGE: 'Server temporary storage is full. Please try again shortly.',
   FFMPEG_FAILED: 'Audio/video processing failed on the server.',
   DOWNLOAD_TIMEOUT: 'Download timed out. Tap Retry to try again.',
@@ -21,6 +24,9 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
 };
 
 export function mapErrorCode(code: string | undefined, fallback: string): string {
+  if (code === 'UNSUPPORTED_URL' && fallback && fallback.includes('Playlist and channel')) {
+    return fallback;
+  }
   if (code && ERROR_CODE_MESSAGES[code]) return ERROR_CODE_MESSAGES[code];
   return fallback;
 }

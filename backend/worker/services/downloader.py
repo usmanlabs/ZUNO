@@ -11,15 +11,31 @@ from worker.utils.filenames import cleanup_job_dir, job_temp_dir
 JOB_TIMEOUT_SEC = 300
 
 
+_PREV_TIER = {2160: 1440, 1440: 1080, 1080: 720, 720: 480, 480: 360, 360: 240, 240: 144, 144: 0}
+
+
 def build_format_spec(fmt: str, quality: str) -> str:
     if fmt == "mp3":
-        return "bestaudio/best"
+        return "bestaudio[acodec^=mp4a]/bestaudio/best"
     digits = quality[:-1] if quality.endswith("p") else quality
-    height = int(digits) if digits.isdigit() else 720
+    h = int(digits) if digits.isdigit() else 720
+    prev = _PREV_TIER.get(h, 0)
+    # 1) H.264+AAC at requested tier, 2) non-H.264 at requested tier (no silent downgrade), 3) lower-tier fallback.
     return (
-        f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/"
-        f"bestvideo[height<={height}]+bestaudio/"
-        f"best[height<={height}][ext=mp4]/best[height<={height}]/best"
+        f"bestvideo[vcodec^=avc1][height>{prev}][height<={h}]+bestaudio[acodec^=mp4a]/"
+        f"bestvideo[vcodec^=avc1][height>{prev}][height<={h}]+bestaudio[ext=m4a]/"
+        f"bestvideo[vcodec^=avc1][height>{prev}][height<={h}]+bestaudio/"
+        f"bestvideo[vcodec^=avc1][width>{prev}][width<={h}][height>{h}]+bestaudio[acodec^=mp4a]/"
+        f"bestvideo[vcodec^=avc1][width>{prev}][width<={h}][height>{h}]+bestaudio/"
+        f"bestvideo[height>{prev}][height<={h}][ext=mp4]+bestaudio[ext=m4a]/"
+        f"bestvideo[height>{prev}][height<={h}]+bestaudio/"
+        f"bestvideo[width>{prev}][width<={h}][height>{h}]+bestaudio/"
+        f"bestvideo[vcodec^=avc1][height<={h}]+bestaudio[acodec^=mp4a]/"
+        f"bestvideo[vcodec^=avc1][height<={h}]+bestaudio/"
+        f"best[vcodec^=avc1][height<={h}][ext=mp4]/"
+        f"bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]/"
+        f"bestvideo[height<={h}]+bestaudio/"
+        f"best[height<={h}][ext=mp4]/best[height<={h}]/best"
     )
 
 

@@ -4,6 +4,7 @@ import type { Bitrate } from '@/constants/config';
 import type { FileInfoResult } from '@/types/api';
 import type { DownloadJob } from '@/types/download';
 import type { Track } from '@/types/track';
+import { isCancelError } from '@/utils/errors';
 import { sanitizeBaseName } from '@/utils/filename';
 import {
   ensureFreeSpace,
@@ -75,6 +76,10 @@ export async function saveRemoteMediaFile(
   } catch (err) {
     console.error('[PulseMP3] Save remote file failed:', { jobId: job.id, downloadUrl: fileInfo.downloadUrl, err });
     safeDeleteFile(destFile.uri);
+    if (isCancelError(err) || signal?.aborted) {
+      safeDeleteFile(`${destFile.uri}.part`);
+      safeDeleteFile(`${destFile.uri}.part.meta`);
+    }
     throw err;
   }
 }

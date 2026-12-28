@@ -7,7 +7,7 @@ from typing import Any
 import yt_dlp
 
 from worker.config import settings
-from worker.services.ffmpeg_service import FfmpegError, ensure_free_space, process_media
+from worker.services.ffmpeg_service import FfmpegError, ensure_free_space, probe_media_streams, process_media
 from worker.services.job_store import job_store
 from worker.utils.errors import map_ytdlp_error
 from worker.utils.filenames import cleanup_job_dir, sanitize_filename
@@ -22,8 +22,13 @@ class JobTimeout(Exception):
 
 
 def find_downloaded_file(job_dir: Path) -> Path | None:
-    files = [p for p in job_dir.iterdir() if p.is_file() and p.suffix not in {".part", ".ytdl"}]
+    files = [p for p in job_dir.iterdir() if p.is_file() and p.suffix not in {".part", ".ytdl", ".tmp"}]
     return max(files, key=lambda p: p.stat().st_size) if files else None
+
+
+def _has_oversized_part(job_dir: Path) -> bool:
+    parts = [p for p in job_dir.iterdir() if p.is_file() and p.suffix == ".part"]
+    return len(parts) > 0
 
 
 def execute_download(
@@ -39,7 +44,16 @@ def execute_download(
             raise JobCancelled()
         raw_file = find_downloaded_file(job_dir)
         if not raw_file or raw_file.stat().st_size == 0:
+            if _has_oversized_part(job_dir):
+                raise FfmpegError("FILE_TOO_LARGE", f"Media exceeds the {settings.max_file_size_mb} MB file size limit.", 413, False)
             raise RuntimeError("Downloaded file is missing or empty.")
+
+        if fmt == "mp4":
+            has_video, _, _, _ = probe_media_streams(raw_file)
+            if not has_video:
+                if _has_oversized_part(job_dir):
+                    raise FfmpegError("FILE_TOO_LARGE", f"Video exceeds the {settings.max_file_size_mb} MB file size limit.", 413, False)
+                raise FfmpegError("INVALID_MEDIA_OUTPUT", "Downloaded stream is missing a video track.", 422, True)
 
         title = str((info or {}).get("title") or "media")
         artist = (info or {}).get("uploader") or (info or {}).get("channel")
